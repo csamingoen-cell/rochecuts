@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>ROCHECUTS</title>
+<title>ROCHECUTS Booking</title>
 <style>
 body { background:black; color:white; font-family:Arial; text-align:center; }
 .box { max-width:400px; margin:auto; padding:20px; background:#1a1a1a; }
-input, select, button { width:100%; padding:10px; margin:10px 0; }
-button { background:#00ff88; }
+button { width:100%; padding:10px; margin:5px 0; }
+.slot { background:#333; }
+.slot.taken { background:red; }
+.slot.selected { background:#00ff88; }
 </style>
 </head>
 <body>
@@ -14,9 +16,9 @@ button { background:#00ff88; }
 <h1>ROCHECUTS</h1>
 
 <div class="box">
-<form id="form">
-<input id="name" placeholder="Naam" required>
-<input id="phone" placeholder="Telefoon" required>
+
+<input type="text" id="name" placeholder="Naam"><br>
+<input type="tel" id="phone" placeholder="Telefoon"><br>
 
 <select id="service">
 <option>Fade - 250 SRD</option>
@@ -24,33 +26,59 @@ button { background:#00ff88; }
 <option>Housecall - 500 SRD</option>
 </select>
 
-<input type="date" id="date" required>
-<input type="time" id="time" required>
+<input type="date" id="date"><br>
 
-<button>Boek Nu</button>
-</form>
+<h3>Kies tijd</h3>
+<div id="slots"></div>
 
+<button onclick="book()">Boek Nu</button>
 <p id="msg"></p>
+
 </div>
 
 <script>
-form.onsubmit = async (e) => {
- e.preventDefault();
+let selectedTime = "";
 
- let res = await fetch("/api/book", {
-  method: "POST",
-  body: JSON.stringify({
-    name: name.value,
-    phone: phone.value,
-    service: service.value,
-    date: date.value,
-    time: time.value
-  })
- });
+// tijden genereren
+function generateSlots() {
+  let container = document.getElementById("slots");
+  container.innerHTML = "";
 
- let data = await res.json();
- msg.innerText = data.message;
-};
+  for (let h = 9; h <= 18; h++) {
+    let time = (h < 10 ? "0" + h : h) + ":00";
+
+    let btn = document.createElement("button");
+    btn.innerText = time;
+    btn.className = "slot";
+
+    btn.onclick = () => {
+      selectedTime = time;
+      document.querySelectorAll(".slot").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+    };
+
+    container.appendChild(btn);
+  }
+}
+
+generateSlots();
+
+// boeking sturen
+async function book() {
+  let res = await fetch("/api/book", {
+    method: "POST",
+    body: JSON.stringify({
+      name: name.value,
+      phone: phone.value,
+      service: service.value,
+      date: date.value,
+      time: selectedTime
+    })
+  });
+
+  let data = await res.json();
+  msg.innerText = data.message;
+}
 </script>
 
 </body>
